@@ -38,6 +38,9 @@ dependencies {
     // Not redistributable: fetched locally by tools/fetch-aauto.sh, kept out of git.
     implementation(files("libs/aauto.aar"))
     implementation("androidx.fragment:fragment-ktx:1.8.5")
+    // Runs the "Install for Android Auto" command as ADB's shell, on the phone.
+    implementation("dev.rikka.shizuku:api:13.1.5")
+    implementation("dev.rikka.shizuku:provider:13.1.5")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
 
     testImplementation("junit:junit:4.13.2")

@@ -56,7 +56,7 @@ class MainActivity : ComponentActivity() {
         AppSettings.load(this)
         requestMicIfAsked(intent)
         setUpUpdates()
-        findViewById<Button>(R.id.aa_install).setOnClickListener { AutoInstaller.reinstallForAndroidAuto(this) }
+        findViewById<Button>(R.id.aa_install).setOnClickListener { AutoInstaller.installForAndroidAuto(this) }
         findViewById<Button>(R.id.clear_error).setOnClickListener {
             CrashLog.clear()
             showLastError()
@@ -163,7 +163,6 @@ class MainActivity : ComponentActivity() {
     /** One tap: download the release APK and hand it to Android's installer. */
     private fun startUpdate() {
         val release = pendingRelease ?: return
-        if (!AutoInstaller.canInstall(this)) return // Android asks once to allow installing apps
         val button = findViewById<Button>(R.id.update_button)
         val status = findViewById<TextView>(R.id.update_status)
         button.isEnabled = false
@@ -193,6 +192,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         showLastError()
+        findViewById<TextView>(R.id.aa_install_status).text = AutoInstaller.statusText(this)
         val granted = NowPlayingTracker.ensureStarted(this)
         accessCard.visibility = if (granted) View.GONE else View.VISIBLE
     }

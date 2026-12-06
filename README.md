@@ -107,16 +107,25 @@ for the car.
 1. **Download** the latest APK from [Releases](../../releases) and install it on your phone
    (or add the repo to [Obtainium](https://github.com/ImranR98/Obtainium) for automatic updates).
 2. Open **7x Lyrics** and tap **Grant notification access** (used only to see what YouTube Music is playing).
-3. **Important:** scroll down and tap **Install for Android Auto**, then **Update**.
-   Do this after every manual install, otherwise your car hides the app. (Updates from inside the
-   app do it for you.)
+3. **Important:** install for Android Auto, then tap **Update** on Android's screen. Do this after
+   every install or update, otherwise your car hides the app. Either:
+   - **From a computer:** connect the phone with USB debugging on and run
+     `tools/install-for-android-auto.ps1` (Windows) or `tools/install-for-android-auto.sh`.
+     Give it the APK's path to install and fix the record in one go.
+   - **On the phone:** start [Shizuku](https://shizuku.rikka.app/), then scroll down in 7x Lyrics
+     and tap **Install for Android Auto**. With Shizuku running, in-app updates do it for you.
+
+   The line under the button says what Android recorded and whether the car will show the app.
 4. Android Auto settings → tap **Version** about 10 times → ⋮ → **Developer settings** → turn on **Unknown sources**.
 5. Reconnect to the car and open **7x Lyrics** (or **7x Browser**) from the app grid.
 
 From version 0.0.7 on, the app checks GitHub for new releases (once a day, and from **Check now**
-in the phone app) and notifies you. **Update** downloads the new version and installs it the same
-way as "Install for Android Auto", so the car keeps showing the app; tap **Update** on Android's
-screen to finish.
+in the phone app) and notifies you. **Update** downloads the new version and installs it; tap **Update** on Android's
+screen to finish. With Shizuku running it installs the same way as "Install for Android Auto", so
+the car keeps showing the app. Without Shizuku, run step 3 again afterwards.
+
+This fork's builds are signed with a different key from the original 7x Lyrics, so uninstall the
+original before installing one.
 
 ## How it works
 
@@ -125,8 +134,24 @@ screen to finish.
 - **Car screen:** real cars hide sideloaded Car App Library apps, so the car screen runs as a legacy
   Android Auto projection app using the unreleased Android Auto SDK (the same approach as
   [Fermata Auto](https://github.com/AndreyPavlenko/Fermata)), drawing every frame itself on a surface.
-- **"Install for Android Auto"** reinstalls the app's own APK through Android's package installer
-  with the Play Store recorded as installer, the method AAAD uses, which is what real cars check.
+- **"Install for Android Auto"** makes Android's install record say "Play Store", which is what
+  Android Auto checks. On Android 11+ it reads the *initiating* package, and for Google's package
+  installer the *installing* package. An app that starts the installer itself and asks for the
+  Play Store tag (the AAAD method) has the tag dropped on recent Android, and the record names the
+  package installer. The tag is kept when ADB's shell starts the installer. So the app offers its
+  APK through a read-only provider (shell and system installer only), and the shell, through
+  Shizuku or a computer, starts Google's package installer on it:
+
+  ```
+  adb shell am start --user 0 -a android.intent.action.INSTALL_PACKAGE \
+    -d content://com.aalyrics.view.handoff/apk -t application/vnd.android.package-archive \
+    -p com.google.android.packageinstaller \
+    --es android.intent.extra.INSTALLER_PACKAGE_NAME com.android.vending \
+    --ez android.intent.extra.NOT_UNKNOWN_SOURCE true
+  ```
+
+  The record then reads installer `com.android.vending`, initiator
+  `com.google.android.packageinstaller`. A plain `adb install` afterwards overwrites it.
 
 ## Wide screens: lyrics next to your map
 

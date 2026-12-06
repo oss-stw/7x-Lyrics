@@ -7,7 +7,8 @@ body:
     attributes:
       label: Did you do these?
       options:
-        - label: Tapped "Install for Android Auto" in the phone app after the last install or update
+        - label: Installed for Android Auto (Shizuku or tools/install-for-android-auto) after the last install or update
+        - label: The phone app says "Install record: Play Store" under the Install for Android Auto button
         - label: Turned on Android Auto → Developer settings → Unknown sources
         - label: Reconnected the phone to the car afterwards
   - type: input

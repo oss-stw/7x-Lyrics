@@ -34,7 +34,7 @@ import java.net.URL
  */
 object Updater {
     private const val TAG = "Updater"
-    private const val LATEST_URL = "https://api.github.com/repos/c9hama/7x-Lyrics/releases/latest"
+    private const val LATEST_URL = "https://api.github.com/repos/oss-stw/7x-Lyrics/releases/latest"
     private const val USER_AGENT = "7xLyrics-updater (7xdevs.com)"
     private const val PREFS = "updates"
     private const val CHANNEL = "updates"
