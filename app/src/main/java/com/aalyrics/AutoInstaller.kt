@@ -1,7 +1,6 @@
 package com.aalyrics
 
 import android.app.Activity
-import android.app.AlertDialog
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -13,6 +12,8 @@ import android.os.Process
 import android.provider.Settings
 import android.widget.Toast
 import androidx.core.content.FileProvider
+import com.aalyrics.ui.AppDialog
+import com.aalyrics.ui.ButtonStyle
 import rikka.shizuku.Shizuku
 import java.io.File
 import kotlin.concurrent.thread
@@ -126,20 +127,20 @@ object AutoInstaller {
 
     private fun showOptions(activity: Activity) {
         val shizukuInstalled = runCatching { activity.packageManager.getPackageInfo(SHIZUKU, 0) }.isSuccess
-        AlertDialog.Builder(activity)
-            .setTitle(R.string.aa_install_button)
-            .setMessage(activity.getString(R.string.aa_options, statusText(activity)))
-            .setPositiveButton(R.string.aa_copy_command) { _, _ ->
+        AppDialog(activity)
+            .content("car", activity.getString(R.string.aa_install_button), activity.getString(R.string.aa_options))
+            .action(activity.getString(R.string.aa_copy_command), ButtonStyle.Filled) {
                 activity.getSystemService(ClipboardManager::class.java)
                     .setPrimaryClip(ClipData.newPlainText("adb", "adb shell ${shellCommand(activity)}"))
                 Toast.makeText(activity, R.string.aa_command_copied, Toast.LENGTH_LONG).show()
             }
-            .setNeutralButton(if (shizukuInstalled) R.string.aa_open_shizuku else R.string.aa_get_shizuku) { _, _ ->
+            .action(activity.getString(if (shizukuInstalled) R.string.aa_open_shizuku else R.string.aa_get_shizuku), ButtonStyle.Tonal) {
                 val open = activity.packageManager.getLaunchIntentForPackage(SHIZUKU)
                     ?: Intent(Intent.ACTION_VIEW, Uri.parse("https://shizuku.rikka.app/download/"))
                 runCatching { activity.startActivity(open) }
             }
-            .setNegativeButton(R.string.aa_plain_install) { _, _ -> installPlain(activity, ApkHandoffProvider.apkToInstall(activity)) }
+            .action(activity.getString(R.string.aa_plain_install)) { installPlain(activity, ApkHandoffProvider.apkToInstall(activity)) }
+            .action(activity.getString(R.string.close))
             .show()
     }
 

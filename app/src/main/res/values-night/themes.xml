@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The phone app builds its views in code (see com.aalyrics.ui); the theme only sets the base colours. -->
+    <style name="Theme.SevenXLyrics" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">@color/lx_primary</item>
+        <item name="android:colorControlNormal">@color/lx_muted</item>
+        <item name="android:colorBackground">@color/lx_surface</item>
+        <item name="android:textColorPrimary">@color/lx_text</item>
+        <item name="android:textColorSecondary">@color/lx_muted</item>
+        <item name="android:windowBackground">@color/lx_surface</item>
+        <item name="android:statusBarColor">@color/lx_surface</item>
+        <item name="android:navigationBarColor">@color/lx_surface</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

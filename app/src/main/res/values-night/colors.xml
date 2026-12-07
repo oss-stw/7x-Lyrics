@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="lx_surface">#15130D</color>
+    <color name="lx_panel">#221F17</color>
+    <color name="lx_text">#EAE1D4</color>
+    <color name="lx_muted">#D0C5B4</color>
+    <color name="lx_primary">#F5BF48</color>
+    <color name="lx_on_primary">#402D00</color>
+    <color name="lx_outline">#4D4639</color>
+    <color name="lx_error">#FFB4AB</color>
+    <color name="lx_icon_container">#5C4300</color>
+    <color name="lx_on_icon">#FFDEA3</color>
+    <color name="lx_selection">#50462A</color>
+    <color name="lx_on_selection">#F1E1BB</color>
+</resources>

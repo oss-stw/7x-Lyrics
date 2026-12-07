@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Material You: the phone's own palette. -->
+    <color name="lx_surface">@android:color/system_neutral1_50</color>
+    <color name="lx_panel">@android:color/system_neutral1_10</color>
+    <color name="lx_text">@android:color/system_neutral1_900</color>
+    <color name="lx_muted">@android:color/system_neutral2_700</color>
+    <color name="lx_primary">@android:color/system_accent1_600</color>
+    <color name="lx_on_primary">@android:color/system_accent1_0</color>
+    <color name="lx_outline">@android:color/system_neutral2_200</color>
+    <color name="lx_error">#BA1A1A</color>
+    <color name="lx_icon_container">@android:color/system_accent1_100</color>
+    <color name="lx_on_icon">@android:color/system_accent1_800</color>
+    <color name="lx_selection">@android:color/system_accent2_100</color>
+    <color name="lx_on_selection">@android:color/system_accent2_900</color>
+</resources>

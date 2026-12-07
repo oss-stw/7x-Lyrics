@@ -3,13 +3,17 @@ package com.aalyrics
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Typeface
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.view.Gravity
 import android.view.View
 import android.widget.Button
-import android.widget.RadioGroup
-import android.widget.Switch
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.Lifecycle
@@ -17,76 +21,58 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.aalyrics.lyrics.Lyrics
 import com.aalyrics.source.NowPlayingTracker
+import com.aalyrics.ui.ButtonStyle
+import com.aalyrics.ui.Glyph
+import com.aalyrics.ui.Ui
+import com.aalyrics.ui.add
+import com.aalyrics.update.Updater
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 /** Phone-side setup screen and a preview of what the car will show. */
 class MainActivity : ComponentActivity() {
+    private lateinit var ui: Ui
+
     private lateinit var accessCard: View
     private lateinit var source: TextView
     private lateinit var track: TextView
     private lateinit var status: TextView
+    private lateinit var preview: View
     private lateinit var current: TextView
     private lateinit var next: TextView
     private lateinit var warningRow: View
     private lateinit var syncSection: View
     private lateinit var syncValue: TextView
 
+    private lateinit var autoGlyph: Glyph
+    private lateinit var autoState: TextView
+    private lateinit var autoDetail: TextView
+    private lateinit var autoInstall: Button
+
+    private lateinit var updateCard: View
+    private lateinit var updateTitle: TextView
+    private lateinit var updateNotes: TextView
+    private lateinit var updateButton: Button
+    private lateinit var updateProgress: ProgressBar
+    private lateinit var updateStatus: TextView
+
+    private lateinit var errorCard: View
+    private lateinit var errorText: TextView
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_main)
-        accessCard = findViewById(R.id.access_card)
-        source = findViewById(R.id.source)
-        track = findViewById(R.id.track)
-        status = findViewById(R.id.status)
-        current = findViewById(R.id.current_line)
-        next = findViewById(R.id.next_line)
-        findViewById<Button>(R.id.grant_access).setOnClickListener {
-            startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-        }
         CrashLog.install(this)
-        findViewById<TextView>(R.id.brand_link).setOnClickListener {
-            startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://7xdevs.com")))
-        }
+        AppSettings.load(this)
+        ui = Ui(this)
+        build()
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         }
-        AppSettings.load(this)
         requestMicIfAsked(intent)
         setUpUpdates()
-        findViewById<Button>(R.id.aa_install).setOnClickListener { AutoInstaller.installForAndroidAuto(this) }
-        findViewById<Button>(R.id.clear_error).setOnClickListener {
-            CrashLog.clear()
-            showLastError()
-        }
-        findViewById<Switch>(R.id.karaoke_switch).apply {
-            isChecked = AppSettings.karaoke.value
-            setOnCheckedChangeListener { _, checked -> AppSettings.setKaraoke(this@MainActivity, checked) }
-        }
-        // Car-screen look, shared with the renderer's preferences (it applies changes live).
-        val viewPrefs = getSharedPreferences("lyrics_view", MODE_PRIVATE)
-        val sizes = mapOf(R.id.size_small to 0.85f, R.id.size_medium to 1f, R.id.size_large to 1.2f)
-        findViewById<RadioGroup>(R.id.lyrics_size).apply {
-            val current = viewPrefs.getFloat("text_scale", 1f)
-            check(sizes.minByOrNull { kotlin.math.abs(it.value - current) }!!.key)
-            setOnCheckedChangeListener { _, id -> sizes[id]?.let { viewPrefs.edit().putFloat("text_scale", it).apply() } }
-        }
-        findViewById<Switch>(R.id.moving_background_switch).apply {
-            isChecked = viewPrefs.getBoolean("moving_background", true)
-            setOnCheckedChangeListener { _, on -> viewPrefs.edit().putBoolean("moving_background", on).apply() }
-        }
-        findViewById<Button>(R.id.open_sync_editor).setOnClickListener {
-            startActivity(Intent(this, SyncEditorActivity::class.java))
-        }
-        warningRow = findViewById(R.id.warning_row)
-        syncSection = findViewById(R.id.sync_section)
-        syncValue = findViewById(R.id.sync_value)
-        findViewById<Button>(R.id.dismiss_warning).setOnClickListener { LyricsEngine.dismissTimingWarning() }
-        findViewById<Button>(R.id.sync_earlier).setOnClickListener { LyricsEngine.nudge(LyricsEngine.SYNC_STEP_MS) }
-        findViewById<Button>(R.id.sync_later).setOnClickListener { LyricsEngine.nudge(-LyricsEngine.SYNC_STEP_MS) }
-        findViewById<Button>(R.id.sync_reset).setOnClickListener { LyricsEngine.resetOffset() }
 
         LyricsEngine.start(this)
         lifecycleScope.launch {
@@ -98,16 +84,175 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    // ---- Layout ----
+
+    private fun build() {
+        val body = ui.page(this)
+        body.addView(header())
+        accessCard = accessCard().also { body.add(it, top = 12) }
+        body.add(nowPlayingCard(), top = 12)
+        updateCard = updateCard().also { body.add(it, top = 12) }
+        body.add(carScreenCard(), top = 12)
+        body.add(androidAutoCard(), top = 12)
+        body.add(updatesCard(), top = 12)
+        errorCard = errorCard().also { body.add(it, top = 12) }
+        body.add(ui.label(getString(R.string.aa_hint), 13, ui.colors.muted).apply {
+            gravity = Gravity.CENTER
+            setPadding(ui.dp(16), 0, ui.dp(16), 0)
+        }, top = 24)
+    }
+
+    private fun header() = ui.row().apply {
+        setPadding(ui.dp(4), ui.dp(8), ui.dp(4), ui.dp(8))
+        addView(ImageView(context).apply { setImageResource(R.drawable.ic_launcher) }, LinearLayout.LayoutParams(ui.dp(44), ui.dp(44)))
+        addView(ui.column().apply {
+            addView(ui.label(getString(R.string.app_name), 24))
+            addView(ui.label(getString(R.string.by_7x), 13, ui.colors.primary).apply {
+                setPadding(0, ui.dp(2), ui.dp(12), ui.dp(2))
+                setOnClickListener { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://7xdevs.com"))) }
+            }, LinearLayout.LayoutParams(-2, -2))
+        }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(14) })
+    }
+
+    private fun accessCard() = ui.card(tonal = true).apply {
+        visibility = View.GONE
+        addView(ui.label(getString(R.string.access_title), 17, ui.colors.onSelection, medium = true))
+        add(ui.label(getString(R.string.access_explainer), 14, ui.colors.onSelection), top = 6)
+        add(ui.button(getString(R.string.grant_access), ButtonStyle.Filled) {
+            startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+        }, top = 14, width = -2)
+    }
+
+    private fun nowPlayingCard() = ui.card().apply {
+        source = ui.label(sp = 14, color = ui.colors.muted)
+        addView(ui.heading("music", getString(R.string.now_playing), source))
+        track = ui.label(sp = 17, medium = true).also { add(it, top = 18) }
+        status = ui.label(sp = 13, color = ui.colors.muted).also { add(it, top = 2) }
+
+        // What the car is showing right now.
+        current = ui.label(sp = 24, medium = true)
+        next = ui.label(sp = 16, color = ui.colors.muted)
+        preview = ui.column().apply {
+            setPadding(ui.dp(18), ui.dp(18), ui.dp(18), ui.dp(18))
+            background = ui.shape(ui.colors.surface, 20)
+            addView(current)
+            add(next, top = 8)
+        }.also { add(it, top = 16) }
+
+        warningRow = ui.row().apply {
+            visibility = View.GONE
+            addView(ui.label(getString(R.string.timing_warning), 14, ui.colors.error), LinearLayout.LayoutParams(0, -2, 1f))
+            addView(ui.button(getString(R.string.timing_dismiss), ButtonStyle.Text) { LyricsEngine.dismissTimingWarning() })
+        }.also { add(it, top = 12) }
+
+        syncSection = ui.column().apply {
+            visibility = View.GONE
+            addView(ui.label(getString(R.string.sync_title), 13, ui.colors.muted))
+            syncValue = ui.label(sp = 17, medium = true).also { add(it, top = 2) }
+            add(ui.row().apply {
+                val earlier = ui.button(getString(R.string.sync_earlier)) { LyricsEngine.nudge(LyricsEngine.SYNC_STEP_MS) }
+                val later = ui.button(getString(R.string.sync_later)) { LyricsEngine.nudge(-LyricsEngine.SYNC_STEP_MS) }
+                val reset = ui.button(getString(R.string.sync_reset), ButtonStyle.Text) { LyricsEngine.resetOffset() }
+                addView(earlier, LinearLayout.LayoutParams(0, ui.dp(48), 1f))
+                addView(later, LinearLayout.LayoutParams(0, ui.dp(48), 1f).apply { marginStart = ui.dp(8) })
+                addView(reset, LinearLayout.LayoutParams(-2, ui.dp(48)).apply { marginStart = ui.dp(4) })
+            }, top = 10)
+            add(ui.label(getString(R.string.sync_hint), 13, ui.colors.muted), top = 8)
+        }.also { add(it, top = 18) }
+
+        add(ui.button(getString(R.string.sync_editor_open)) {
+            startActivity(Intent(this@MainActivity, SyncEditorActivity::class.java))
+        }, top = 18, width = -2)
+        add(ui.label(getString(R.string.sync_editor_open_hint), 13, ui.colors.muted), top = 8)
+    }
+
+    /** Shown only while a newer release is known. */
+    private fun updateCard() = ui.card(tonal = true).apply {
+        visibility = View.GONE
+        updateTitle = ui.label(sp = 17, color = ui.colors.onSelection, medium = true).also { addView(it) }
+        updateNotes = ui.label(sp = 14, color = ui.colors.onSelection).apply {
+            maxLines = 12
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        }.also { add(it, top = 6) }
+        updateProgress = ui.progressBar().apply { visibility = View.GONE }.also { add(it, top = 14, height = 4) }
+        updateButton = ui.button(getString(R.string.update_button), ButtonStyle.Filled) { startUpdate() }.also { add(it, top = 14, width = -2) }
+    }
+
+    private fun carScreenCard() = ui.card().apply {
+        addView(ui.heading("tune", getString(R.string.car_screen_title), ui.label(getString(R.string.car_screen_summary), 14, ui.colors.muted)))
+        add(ui.switchRow(getString(R.string.karaoke_title), getString(R.string.karaoke_summary), AppSettings.karaoke.value) {
+            AppSettings.setKaraoke(this@MainActivity, it)
+        }, top = 14)
+
+        // Car-screen look, shared with the renderer's preferences (it applies changes live).
+        val viewPrefs = getSharedPreferences("lyrics_view", MODE_PRIVATE)
+        val scales = listOf(0.85f, 1f, 1.2f)
+        val saved = viewPrefs.getFloat("text_scale", 1f)
+        add(ui.label(getString(R.string.lyrics_size_title), 16), top = 14)
+        add(ui.segmented(
+            listOf(getString(R.string.size_small), getString(R.string.size_medium), getString(R.string.size_large)),
+            scales.indices.minByOrNull { kotlin.math.abs(scales[it] - saved) }!!,
+        ) { viewPrefs.edit().putFloat("text_scale", scales[it]).apply() }, top = 10)
+        add(ui.switchRow(getString(R.string.moving_background_title), null, viewPrefs.getBoolean("moving_background", true)) {
+            viewPrefs.edit().putBoolean("moving_background", it).apply()
+        }, top = 12)
+    }
+
+    private fun androidAutoCard() = ui.card().apply {
+        autoGlyph = Glyph(context)
+        autoState = ui.label(sp = 14, color = ui.colors.muted)
+        addView(ui.heading("car", getString(R.string.aa_title), autoState, autoGlyph))
+        autoDetail = ui.label(sp = 14, color = ui.colors.muted).also { add(it, top = 16) }
+        autoInstall = ui.button(getString(R.string.aa_install_button)) { AutoInstaller.installForAndroidAuto(this@MainActivity) }
+            .also { add(it, top = 14, width = -2) }
+    }
+
+    private fun updatesCard() = ui.card().apply {
+        updateStatus = ui.label(sp = 14, color = ui.colors.muted)
+        addView(ui.heading("update", getString(R.string.updates_title), updateStatus))
+        add(ui.switchRow(getString(R.string.update_auto), null, Updater.autoCheck(this@MainActivity)) {
+            Updater.setAutoCheck(this@MainActivity, it)
+        }, top = 14)
+        add(ui.button(getString(R.string.update_check_now)) { checkForUpdate(force = true) }, top = 8, width = -2)
+    }
+
+    private fun errorCard() = ui.card().apply {
+        visibility = View.GONE
+        addView(ui.heading("error", getString(R.string.last_error_title), ui.label(getString(R.string.last_error_hint), 14, ui.colors.muted)))
+        errorText = ui.label(sp = 11).apply {
+            typeface = Typeface.MONOSPACE
+            setTextIsSelectable(true)
+            setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12))
+            background = ui.shape(ui.colors.surface, 16)
+        }.also { add(it, top = 14) }
+        add(ui.button(getString(R.string.clear_error), ButtonStyle.Text) {
+            CrashLog.clear()
+            showLastError()
+        }, top = 8, width = -2)
+    }
+
+    // ---- State ----
+
     private fun showLastError() {
         val text = CrashLog.read()
-        findViewById<View>(R.id.error_section).visibility = if (text == null) View.GONE else View.VISIBLE
-        findViewById<TextView>(R.id.error_text).text = text.orEmpty()
+        errorCard.visibility = if (text == null) View.GONE else View.VISIBLE
+        errorText.text = text.orEmpty()
+    }
+
+    private fun showAndroidAuto() {
+        val shown = AutoInstaller.source(this).shownInCar
+        autoGlyph.symbol = if (shown) "done" else "error"
+        autoState.setText(if (shown) R.string.aa_shown else R.string.aa_hidden)
+        autoState.setTextColor(if (shown) ui.colors.muted else ui.colors.error)
+        autoDetail.text = AutoInstaller.statusText(this)
+        autoInstall.setText(if (shown) R.string.aa_reinstall else R.string.aa_install_button)
+        ui.style(autoInstall, if (shown) ButtonStyle.Tonal else ButtonStyle.Filled)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         requestMicIfAsked(intent)
-        if (intent.getBooleanExtra(com.aalyrics.update.Updater.EXTRA_SHOW_UPDATE, false)) com.aalyrics.update.Updater.known(this)?.let(::showUpdate)
+        if (intent.getBooleanExtra(Updater.EXTRA_SHOW_UPDATE, false)) Updater.known(this)?.let(::showUpdate)
     }
 
     // ---- Updates ----
@@ -115,69 +260,64 @@ class MainActivity : ComponentActivity() {
     private var checking = false
 
     private fun setUpUpdates() {
-        val status = findViewById<TextView>(R.id.update_status)
-        status.text = getString(R.string.update_version, com.aalyrics.update.Updater.installedVersion(this))
-        findViewById<Switch>(R.id.update_auto_switch).apply {
-            isChecked = com.aalyrics.update.Updater.autoCheck(this@MainActivity)
-            setOnCheckedChangeListener { _, on -> com.aalyrics.update.Updater.setAutoCheck(this@MainActivity, on) }
-        }
-        findViewById<Button>(R.id.update_check).setOnClickListener { checkForUpdate(force = true) }
-        findViewById<Button>(R.id.update_button).setOnClickListener { startUpdate() }
-        com.aalyrics.update.Updater.schedule(this)
-        com.aalyrics.update.Updater.known(this)?.let(::showUpdate)
-        if (com.aalyrics.update.Updater.autoCheck(this)) checkForUpdate(force = false)
+        updateStatus.text = getString(R.string.update_version, Updater.installedVersion(this))
+        Updater.schedule(this)
+        Updater.known(this)?.let(::showUpdate)
+        if (Updater.autoCheck(this)) checkForUpdate(force = false)
     }
 
     private fun checkForUpdate(force: Boolean) {
         if (checking) return
         checking = true
-        val status = findViewById<TextView>(R.id.update_status)
-        val version = getString(R.string.update_version, com.aalyrics.update.Updater.installedVersion(this))
-        if (force) status.text = getString(R.string.update_checking)
+        val version = getString(R.string.update_version, Updater.installedVersion(this))
+        if (force) updateStatus.text = getString(R.string.update_checking)
         lifecycleScope.launch {
-            runCatching { com.aalyrics.update.Updater.check(this@MainActivity, force) }
+            runCatching { Updater.check(this@MainActivity, force) }
                 .onSuccess { release ->
                     if (release != null) {
                         showUpdate(release)
-                        status.text = version
+                        updateStatus.text = version
                     } else {
-                        findViewById<View>(R.id.update_card).visibility = View.GONE
-                        status.text = if (force) "$version · ${getString(R.string.update_latest)}" else version
+                        updateCard.visibility = View.GONE
+                        updateStatus.text = if (force) "$version · ${getString(R.string.update_latest)}" else version
                     }
                 }
-                .onFailure { if (force) status.text = getString(R.string.update_failed, it.message ?: it.javaClass.simpleName) }
+                .onFailure { if (force) updateStatus.text = getString(R.string.update_failed, it.message ?: it.javaClass.simpleName) }
             checking = false
         }
     }
 
-    private var pendingRelease: com.aalyrics.update.Updater.Release? = null
+    private var pendingRelease: Updater.Release? = null
 
-    private fun showUpdate(release: com.aalyrics.update.Updater.Release) {
+    private fun showUpdate(release: Updater.Release) {
         pendingRelease = release
-        findViewById<View>(R.id.update_card).visibility = View.VISIBLE
-        findViewById<TextView>(R.id.update_title).text = getString(R.string.update_available, release.version)
-        findViewById<TextView>(R.id.update_notes).text = release.notes
+        updateCard.visibility = View.VISIBLE
+        updateTitle.text = getString(R.string.update_available, release.version)
+        updateNotes.text = release.notes
             .replace(Regex("(?m)^#+\\s*"), "").replace("**", "") // plain text from the Markdown notes
     }
 
     /** One tap: download the release APK and hand it to Android's installer. */
     private fun startUpdate() {
         val release = pendingRelease ?: return
-        val button = findViewById<Button>(R.id.update_button)
-        val status = findViewById<TextView>(R.id.update_status)
-        button.isEnabled = false
+        updateButton.isEnabled = false
+        updateProgress.progress = 0
+        updateProgress.visibility = View.VISIBLE
         lifecycleScope.launch {
             runCatching {
-                com.aalyrics.update.Updater.download(this@MainActivity, release) { f ->
-                    status.text = getString(R.string.update_downloading, (f * 100).toInt())
+                Updater.download(this@MainActivity, release) { f ->
+                    updateProgress.progress = (f * 100).toInt()
+                    updateButton.text = getString(R.string.update_downloading, (f * 100).toInt())
                 }
             }.onSuccess { apk ->
-                status.text = getString(R.string.update_installing)
+                updateStatus.text = getString(R.string.update_installing)
                 AutoInstaller.install(this@MainActivity, apk)
             }.onFailure {
-                status.text = it.message ?: getString(R.string.update_failed, it.javaClass.simpleName)
+                updateStatus.text = it.message ?: getString(R.string.update_failed, it.javaClass.simpleName)
             }
-            button.isEnabled = true
+            updateProgress.visibility = View.GONE
+            updateButton.setText(R.string.update_button)
+            updateButton.isEnabled = true
         }
     }
 
@@ -192,7 +332,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         showLastError()
-        findViewById<TextView>(R.id.aa_install_status).text = AutoInstaller.statusText(this)
+        showAndroidAuto()
         val granted = NowPlayingTracker.ensureStarted(this)
         accessCard.visibility = if (granted) View.GONE else View.VISIBLE
     }
@@ -200,8 +340,10 @@ class MainActivity : ComponentActivity() {
     private fun render(src: NowPlayingTracker.Source, display: LyricsEngine.Display) {
         source.text = src.controller?.packageName?.let { getString(R.string.source_format, it) }
             ?: getString(R.string.waiting_subtitle)
-        track.text = display.track?.let { listOf(it.title, it.artist).filter(String::isNotBlank).joinToString(" · ") }.orEmpty()
-        status.text = when (val s = display.status) {
+        val song = display.track?.let { listOf(it.title, it.artist).filter(String::isNotBlank).joinToString(" · ") }.orEmpty()
+        track.text = song
+        track.visibility = if (song.isEmpty()) View.GONE else View.VISIBLE
+        val state = when (val s = display.status) {
             LyricsEngine.Status.Idle -> ""
             LyricsEngine.Status.Loading -> getString(R.string.status_loading)
             is LyricsEngine.Status.Failed -> getString(R.string.status_failed) + " (${s.message})"
@@ -212,8 +354,13 @@ class MainActivity : ComponentActivity() {
                 Lyrics.NotFound -> getString(R.string.status_not_found)
             }
         }
+        status.text = state
+        status.visibility = if (state.isEmpty()) View.GONE else View.VISIBLE
         current.text = display.currentLine.orEmpty()
         next.text = display.nextLine.orEmpty()
+        current.visibility = if (display.currentLine.isNullOrEmpty()) View.GONE else View.VISIBLE
+        next.visibility = if (display.nextLine.isNullOrEmpty()) View.GONE else View.VISIBLE
+        preview.visibility = if (display.currentLine.isNullOrEmpty() && display.nextLine.isNullOrEmpty()) View.GONE else View.VISIBLE
 
         val hasSynced = (display.status as? LyricsEngine.Status.Ready)?.lyrics is Lyrics.Synced
         warningRow.visibility = if (display.timingMayBeOff) View.VISIBLE else View.GONE
