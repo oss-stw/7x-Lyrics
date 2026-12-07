@@ -101,6 +101,8 @@ class LyricsRenderer(context: Context) : SurfaceCallback {
     private val lineHits = ArrayList<Pair<RectF, Int>>()
     private var lyricsBounds: RectF? = null
     private var shuffleOn: Boolean? = null
+    /** The player's extra buttons in the order it lists them, which is the order Android Auto shows. */
+    private var extraOrder: List<Control> = emptyList()
     private var repeatMode: Int? = null
     /** System "Remove animations" is on: keep the background and progress wave still. */
     private val reduceMotion = runCatching {
@@ -412,6 +414,16 @@ class LyricsRenderer(context: Context) : SurfaceCallback {
         disliked = NowPlayingTracker.isDisliked(source.playback)
         shuffleOn = NowPlayingTracker.isShuffleOn(source.playback)
         repeatMode = NowPlayingTracker.repeatMode(source.playback)
+        extraOrder = source.playback?.customActions.orEmpty().mapNotNull {
+            val name = it.name.toString().lowercase()
+            when {
+                "dislike" in name -> Control.DISLIKE
+                "like" in name -> Control.LIKE
+                "shuffle" in name -> Control.SHUFFLE
+                "repeat" in name -> Control.REPEAT
+                else -> null
+            }
+        }.distinct()
         durationMs = source.metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION)?.takeIf { it > 0 }
             ?: display.track?.durationMs ?: 0L
 
@@ -925,6 +937,7 @@ class LyricsRenderer(context: Context) : SurfaceCallback {
             artistPaint.alpha = 185
             canvas.drawText(a, x, y, artistPaint)
         }
+        if (!SHOW_VIDEO_BUTTON) return top + blockHeight + 4 * u
         val btn = 36 * u
         val bx = x + textWidth + gap + btn / 2
         val by = top + blockHeight / 2
@@ -1041,44 +1054,42 @@ class LyricsRenderer(context: Context) : SurfaceCallback {
         return rect.bottom + 4 * u
     }
 
-    /** Stacked layout (split screen): progress bar and centred transport controls. */
+    /**
+     * The player controls, laid out as Android Auto's own media player draws them for YouTube
+     * Music: the progress bar with "elapsed / total" at its right end, and under it the play/pause
+     * pill at the left with previous and next beside it, and the player's extra buttons at the right.
+     */
     private fun drawFooter(canvas: Canvas, area: Rect, u: Float, dt: Float, compact: Boolean = false): Footer {
-        // Compact: the wide layout's row under the lyrics, a little smaller and closer to the edge.
-        var playSize = (if (compact) 46 else 56) * u
-        var side = (if (compact) 40 else 46) * u
-        var spacing = (if (compact) 26 else 34) * u
-        // Shrink the whole row (down to 72%) before any button has to be left out: in narrow,
-        // tall panels (split screen next to a map) the height-scaled buttons are too wide otherwise.
-        val pairs = (if (shuffleOn != null || repeatMode != null) 1 else 0) +
-            (if (liked != null || disliked != null || likeOverride != null) 1 else 0)
-        val need = playSize * PILL_ASPECT / 2 + spacing + side + pairs * EXTRA_PAIR_DP * u + 8 * u
-        val fit = (area.width() / 2f / (need * 1.06f)).coerceIn(0.72f, 1f) // a little slack for rounding
-        playSize *= fit
-        side *= fit
-        spacing *= fit
-        val cx = area.exactCenterX()
-        val cy = area.bottom - (if (compact) 10 else 16) * u - playSize / 2
+        var h = (if (compact) 46 else 56) * u
+        fun rowWidth(h: Float, extras: Int) = 2 * ROW_PAD * h + PILL_ASPECT * h + 2 * (ROW_GAP * h + h) +
+            if (extras > 0) extras * (h + ROW_GAP * h) + ROW_GAP * h else 0f
+        // Narrow panels (split screen next to a map): shrink the row (down to 72%) before an extra
+        // button has to be left out.
+        var shown = extraOrder.size
+        while (shown > 0 && rowWidth(h * 0.72f, shown) > area.width()) shown--
+        h *= (area.width() / rowWidth(h, shown)).coerceIn(0.72f, 1f)
+        val pad = ROW_PAD * h
+        val gap = ROW_GAP * h
+        val left = area.left + pad
+        val right = area.right - pad
+        val cy = area.bottom - (if (compact) 10 else 16) * u - h / 2
         if (pressAmount > 0f) pressAmount = max(0f, pressAmount - dt / PRESS_SEC)
         val waving = advanceWave(dt)
-        drawTransport(canvas, cx, cy, u, playSize, sideSize = side, spacing = spacing)
-        drawExtras(canvas, area, cx, cy, u, transportHalf = playSize * PILL_ASPECT / 2 + spacing + side, fit = fit)
 
-        var footerTop = cy - playSize / 2 - 10 * u
-        if (durationMs > 0) {
-            timePaint.textSize = TIME_DP * u
-            val timeBaseline = cy - playSize / 2 - (if (compact) 6 else 10) * u
-            val barY = timeBaseline + timePaint.ascent() - (if (compact) 10 else 12) * u
-            val barWidth = if (compact) min(area.width() * 0.78f, 460 * u) else min(area.width() * 0.7f, 620 * u)
-            drawProgress(canvas, cx - barWidth / 2, cx + barWidth / 2, barY, timeBaseline, u)
+        drawTransport(canvas, left, cy, u, h, gap)
+        var x = right - h / 2
+        // When they don't all fit, liking goes last and disliking first.
+        val kept = extraOrder.sortedBy { EXTRA_PRIORITY.indexOf(it) }.take(shown)
+        for (control in extraOrder.filter { it in kept }.asReversed()) {
+            drawExtra(canvas, control, x, cy, u, h, gap)
+            x -= h + gap
+        }
+
+        var footerTop = cy - h / 2 - 10 * u
+        if (durationMs > 0 || loading) {
+            val barY = cy - h / 2 - BAR_RISE * h
+            drawProgress(canvas, left, right, barY, u, h)
             footerTop = barY - 20 * u
-        } else if (loading) {
-            // Length not known yet (YouTube Music sends it once the song loads): just say why it waits.
-            timePaint.textSize = TIME_DP * u
-            timePaint.alpha = 210
-            val baseline = cy - playSize / 2 - (if (compact) 6 else 10) * u
-            val text = loadingText()
-            canvas.drawText(text, cx - timePaint.measureText(text) / 2, baseline, timePaint)
-            footerTop = baseline + timePaint.ascent() - 10 * u
         }
         return Footer(footerTop, pressAmount > 0f || waving)
     }
@@ -1094,7 +1105,7 @@ class LyricsRenderer(context: Context) : SurfaceCallback {
         val textGap = 14 * u
         val videoH = 34 * u
         val videoGap = 12 * u
-        val videoBlock = if (title.isEmpty()) 0f else videoGap + videoH
+        val videoBlock = if (title.isEmpty() || !SHOW_VIDEO_BUTTON) 0f else videoGap + videoH
         var art = min(innerW, panel.height() - 2 * pad - titleH - artistH - textGap - videoBlock)
         if (thumbShader == null || art < 72 * u) art = 0f
         val colW = if (art > 0f) art else innerW
@@ -1114,10 +1125,12 @@ class LyricsRenderer(context: Context) : SurfaceCallback {
             y += art + textGap
         }
         titlePaint.alpha = 255
-        canvas.drawText(TextUtils.ellipsize(title, titlePaint, colW, TextUtils.TruncateAt.END).toString(), colL, y - titlePaint.ascent(), titlePaint)
+        val shownTitle = TextUtils.ellipsize(title, titlePaint, colW, TextUtils.TruncateAt.END).toString()
+        canvas.drawText(shownTitle, colL + (colW - titlePaint.measureText(shownTitle)) / 2, y - titlePaint.ascent(), titlePaint)
         if (artistH > 0f) {
             artistPaint.alpha = 200
-            canvas.drawText(TextUtils.ellipsize(artist, artistPaint, colW, TextUtils.TruncateAt.END).toString(), colL, y + titleH - artistPaint.ascent(), artistPaint)
+            val shownArtist = TextUtils.ellipsize(artist, artistPaint, colW, TextUtils.TruncateAt.END).toString()
+            canvas.drawText(shownArtist, colL + (colW - artistPaint.measureText(shownArtist)) / 2, y + titleH - artistPaint.ascent(), artistPaint)
         }
         if (videoBlock > 0f) {
             val top = y + titleH + artistH + videoGap
@@ -1156,145 +1169,119 @@ class LyricsRenderer(context: Context) : SurfaceCallback {
         controlBounds[Control.VIDEO] = RectF(rect).apply { inset(-6f, -extra) }
     }
 
-    /** Previous / play-pause pill / next, centred at ([cx], [cy]); registers their tap areas. */
-    private fun drawTransport(canvas: Canvas, cx: Float, cy: Float, u: Float, playSize: Float, sideSize: Float, spacing: Float) {
+    /** Play/pause pill starting at [left], then previous and next; registers their tap areas. */
+    private fun drawTransport(canvas: Canvas, left: Float, cy: Float, u: Float, h: Float, gap: Float) {
         fun pressScale(c: Control) = if (pressed == c) 1f - 0.14f * pressAmount else 1f
         val isPlaying = playback?.state == PlaybackState.STATE_PLAYING
-        // Like YouTube Music's car player: a wide pill in the cover's light tone for play/pause,
-        // flanked by outlined skip icons.
-        val pillW = playSize * PILL_ASPECT
-        val prevX = cx - pillW / 2 - spacing - sideSize / 2
-        val nextX = cx + pillW / 2 + spacing + sideSize / 2
+        val pillW = h * PILL_ASPECT
+        val cx = left + pillW / 2
+        val prevX = left + pillW + gap + h / 2
+        val nextX = prevX + h + gap
         val ps = pressScale(Control.PLAY_PAUSE)
-        val w = pillW * ps
-        val h = playSize * ps
         fillPaint.shader = null
         fillPaint.color = toneLight
-        canvas.drawRoundRect(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2, h / 2, h / 2, fillPaint)
-        if (loading) drawSpinner(canvas, cx, cy, h * 0.5f, toneOnLight)
-        else drawSymbol(canvas, if (isPlaying) Symbols.pause else Symbols.play, cx, cy, h * 0.56f, toneOnLight)
-        drawSymbol(canvas, Symbols.skipPrevious, prevX, cy, sideSize * 0.8f * pressScale(Control.PREVIOUS), Color.WHITE, 235)
-        drawSymbol(canvas, Symbols.skipNext, nextX, cy, sideSize * 0.8f * pressScale(Control.NEXT), Color.WHITE, 235)
+        canvas.drawRoundRect(cx - pillW * ps / 2, cy - h * ps / 2, cx + pillW * ps / 2, cy + h * ps / 2, h * ps / 2, h * ps / 2, fillPaint)
+        if (loading) drawSpinner(canvas, cx, cy, h * ps * 0.5f, toneOnLight)
+        else drawSymbol(canvas, if (isPlaying) Symbols.pause else Symbols.play, cx, cy, h * ps * 0.56f, toneOnLight)
+        drawSymbol(canvas, Symbols.skipPrevious, prevX, cy, h * ICON_FRACTION * pressScale(Control.PREVIOUS), Color.WHITE, 235)
+        drawSymbol(canvas, Symbols.skipNext, nextX, cy, h * ICON_FRACTION * pressScale(Control.NEXT), Color.WHITE, 235)
 
-        // Tap areas at least 48dp (Android Auto's minimum), whatever the drawn size.
-        val half = max(sideSize / 2 + 4 * u, 24 * u)
-        controlBounds[Control.PREVIOUS] = RectF(prevX - half, cy - half, prevX + half, cy + half)
-        controlBounds[Control.PLAY_PAUSE] = RectF(cx - pillW / 2 - 6 * u, cy - max(playSize / 2, 24 * u) - 4 * u, cx + pillW / 2 + 6 * u, cy + max(playSize / 2, 24 * u) + 4 * u)
-        controlBounds[Control.NEXT] = RectF(nextX - half, cy - half, nextX + half, cy + half)
+        // Tap areas at least 48dp tall (Android Auto's minimum), whatever the drawn size.
+        val halfH = max(h / 2, 24 * u) + 4 * u
+        val halfW = (h + gap) / 2
+        controlBounds[Control.PREVIOUS] = RectF(prevX - halfW, cy - halfH, prevX + halfW, cy + halfH)
+        controlBounds[Control.PLAY_PAUSE] = RectF(left - 6 * u, cy - halfH, left + pillW + gap / 2, cy + halfH)
+        controlBounds[Control.NEXT] = RectF(nextX - halfW, cy - halfH, nextX + halfW, cy + halfH)
     }
 
-    /**
-     * Secondary buttons flanking the transport, YouTube Music style:
-     *   dislike  shuffle  |  ⏮  ( ▶ )  ⏭  |  repeat  like
-     * Only the ones the player offers are shown; on narrow screens the outer pair goes first.
-     */
-    private fun drawExtras(canvas: Canvas, area: Rect, cx: Float, cy: Float, u: Float, transportHalf: Float, fit: Float = 1f) {
-        val slot = 44 * u * fit
-        val gap = 10 * u * fit
-        val room = min(cx - area.left, area.right - cx) - transportHalf - 8 * u
-        val inner = listOfNotNull(Control.SHUFFLE.takeIf { shuffleOn != null }, Control.REPEAT.takeIf { repeatMode != null })
-        val outer = listOfNotNull(Control.DISLIKE.takeIf { disliked != null }, Control.LIKE.takeIf { liked != null })
-        val pairs = buildList {
-            if (inner.isNotEmpty()) add(Control.SHUFFLE to Control.REPEAT)
-            if (outer.isNotEmpty()) add(Control.DISLIKE to Control.LIKE)
-        }
-        var offset = transportHalf
-        for ((left, right) in pairs) {
-            if (offset - transportHalf + gap + slot > room) break
-            offset += gap + slot / 2
-            drawExtra(canvas, left, cx - offset, cy, u)
-            drawExtra(canvas, right, cx + offset, cy, u)
-            offset += slot / 2
-        }
-    }
-
-    private fun drawExtra(canvas: Canvas, control: Control, x: Float, cy: Float, u: Float) {
-        if (control == Control.LIKE) return drawLike(canvas, x, cy, u)
+    /** One of the player's extra buttons (like, dislike, shuffle, repeat) in a slot centred at [x]. */
+    private fun drawExtra(canvas: Canvas, control: Control, x: Float, cy: Float, u: Float, h: Float, gap: Float) {
         val (path, active) = when (control) {
+            Control.LIKE -> (likeOverride ?: liked ?: return).let { (if (it) Symbols.thumbUpFilled else Symbols.thumbUp) to it }
             Control.DISLIKE -> (if (disliked == true) Symbols.thumbDownFilled else Symbols.thumbDown) to (disliked ?: return)
             Control.SHUFFLE -> Symbols.shuffle to (shuffleOn ?: return)
             Control.REPEAT -> (if (repeatMode == 2) Symbols.repeatOne else Symbols.repeat) to ((repeatMode ?: return) != 0)
             else -> return
         }
         val scale = if (pressed == control) 1f - 0.16f * pressAmount else 1f
-        drawSymbol(canvas, path, x, cy, 26 * u * scale, if (active) toneLight else Color.WHITE, if (active) 255 else 200)
+        drawSymbol(canvas, path, x, cy, h * EXTRA_ICON_FRACTION * scale, if (active) toneLight else Color.WHITE, if (active) 255 else 235)
         // On/off isn't shown by colour alone: an active shuffle/repeat also gets a dot underneath.
-        if (active && control != Control.DISLIKE) {
+        if (active && (control == Control.SHUFFLE || control == Control.REPEAT)) {
             fillPaint.color = toneLight
-            canvas.drawCircle(x, cy + 18 * u, 2.5f * u, fillPaint)
+            canvas.drawCircle(x, cy + h * 0.4f, 2.5f * u, fillPaint)
         }
-        controlBounds[control] = RectF(x - 24 * u, cy - 24 * u, x + 24 * u, cy + 24 * u)
-    }
-
-    /** Thumbs-up, filled when liked; only drawn when the player offers liking. */
-    private fun drawLike(canvas: Canvas, cx: Float, cy: Float, u: Float) {
-        val state = likeOverride ?: liked ?: return
-        val scale = if (pressed == Control.LIKE) 1f - 0.16f * pressAmount else 1f
-        drawSymbol(canvas, if (state) Symbols.thumbUpFilled else Symbols.thumbUp, cx, cy, 28 * u * scale,
-            if (state) toneLight else Color.WHITE, if (state) 255 else 230)
-        controlBounds[Control.LIKE] = RectF(cx - 24 * u, cy - 24 * u, cx + 24 * u, cy + 24 * u)
+        val halfH = max(h / 2, 24 * u) + 4 * u
+        controlBounds[control] = RectF(x - (h + gap) / 2, cy - halfH, x + (h + gap) / 2, cy + halfH)
     }
 
     /**
-     * Wavy progress bar between [left] and [right] with times underneath; sets the seek area and
-     * the strip repainted on wave-only frames.
+     * Progress bar from [left], wavy where played, ending in a dot, with "elapsed / total" after it
+     * up to [right]; sets the seek area and the strip repainted on wave-only frames.
      */
-    private fun drawProgress(canvas: Canvas, left: Float, right: Float, barY: Float, timeBaseline: Float, u: Float) {
-        val barWidth = right - left
+    private fun drawProgress(canvas: Canvas, left: Float, right: Float, barY: Float, u: Float, h: Float) {
+        timePaint.textSize = TIME_FRACTION * h
+        timePaint.fontFeatureSettings = "tnum" // equal-width digits, so the bar's end doesn't shift every second
+        timePaint.alpha = 235
+        val text = when {
+            durationMs <= 0 -> loadingText()
+            loading -> loadingText() + " / " + formatTime(durationMs)
+            else -> formatTime(positionNow()) + " / " + formatTime(durationMs)
+        }
+        val textWidth = timePaint.measureText(text)
+        canvas.drawText(text, right - textWidth, barY - (timePaint.ascent() + timePaint.descent()) / 2, timePaint)
+        val thumbH = 0.38f * h
+        val strip = Rect((left - 16 * u).toInt(), (barY - thumbH / 2 - 8 * u).toInt(), (right + 16 * u).toInt(), (barY + thumbH / 2 + 8 * u).toInt())
+        waveRect = waveRect?.apply { union(strip) } ?: strip
+        if (durationMs <= 0) return // length not known yet (YouTube Music sends it once the song loads)
+
+        val end = right - textWidth - 0.22f * h
+        val barWidth = end - left
         val fraction = (positionNow().toFloat() / durationMs).coerceIn(0f, 1f)
         // Always left-to-right, whatever the lyrics' script: it follows the player and the interface.
-        val dir = 1f
-        val start = left
-        val end = right
-        val playedX = start + dir * barWidth * fraction
-        val stroke = 3.2f * u
-        val gap = 7 * u
+        val playedX = left + barWidth * fraction
+        val stroke = 0.045f * h
+        val gap = 0.12f * h
 
         strokePaint.strokeWidth = stroke
         strokePaint.color = Color.WHITE
         strokePaint.alpha = 110 // ~3:1 on the dark scrim, like any control boundary
-        if ((end - playedX) * dir > gap) canvas.drawLine(playedX + dir * gap, barY, end, barY, strokePaint)
+        val trackEnd = end - 0.1f * h
+        if (trackEnd - playedX > gap) canvas.drawLine(playedX + gap, barY, trackEnd, barY, strokePaint)
+        fillPaint.shader = null
+        fillPaint.color = Color.WHITE
+        fillPaint.alpha = 200
+        canvas.drawCircle(end, barY, stroke * 0.75f, fillPaint)
 
-        val amplitude = WAVE_AMPLITUDE_DP * u * waveAmount
-        val wavelength = WAVE_LENGTH_DP * u
-        val playedEnd = playedX - dir * gap
-        if ((playedEnd - start) * dir > 0f) {
+        val amplitude = WAVE_AMPLITUDE * h * waveAmount
+        val wavelength = WAVE_LENGTH * h
+        val playedEnd = playedX - gap
+        if (playedEnd > left) {
             strokePaint.color = toneLight
+            strokePaint.alpha = 255
             if (amplitude < 0.3f) {
-                canvas.drawLine(start, barY, playedEnd, barY, strokePaint)
+                canvas.drawLine(left, barY, playedEnd, barY, strokePaint)
             } else {
                 wavePath.reset()
                 val step = 2 * u
                 var d = 0f
-                val len = abs(playedEnd - start)
-                wavePath.moveTo(start, barY + amplitude * sin(-wavePhase))
+                val len = playedEnd - left
+                wavePath.moveTo(left, barY + amplitude * sin(-wavePhase))
                 while (d < len) {
                     d = min(d + step, len)
-                    wavePath.lineTo(start + dir * d, barY + amplitude * sin(2f * PI.toFloat() * d / wavelength - wavePhase))
+                    wavePath.lineTo(left + d, barY + amplitude * sin(2f * PI.toFloat() * d / wavelength - wavePhase))
                 }
                 canvas.drawPath(wavePath, strokePaint)
             }
         }
-        fillPaint.shader = null
         fillPaint.color = toneLight
-        val thumbW = 4.5f * u
-        val thumbH = 18 * u
+        fillPaint.alpha = 255
+        val thumbW = 0.06f * h
         canvas.drawRoundRect(playedX - thumbW / 2, barY - thumbH / 2, playedX + thumbW / 2, barY + thumbH / 2, thumbW / 2, thumbW / 2, fillPaint)
 
         progressLeft = left
         progressWidth = barWidth
         progressFlipped = false
-        progressBounds = RectF(left - 12 * u, barY - 22 * u, right + 12 * u, barY + 18 * u)
-
-        timePaint.alpha = 210
-        val elapsed = formatTime(positionNow())
-        val total = formatTime(durationMs)
-        val startText = if (loading) loadingText() else elapsed
-        val endText = total
-        canvas.drawText(startText, left, timeBaseline, timePaint)
-        canvas.drawText(endText, right - timePaint.measureText(endText), timeBaseline, timePaint)
-        val strip = Rect((left - 16 * u).toInt(), (barY - 14 * u).toInt(), (right + 16 * u).toInt(), (timeBaseline + timePaint.descent() + 4 * u).toInt())
-        waveRect = waveRect?.apply { union(strip) } ?: strip
+        progressBounds = RectF(left - 12 * u, barY - 22 * u, end + 12 * u, barY + 18 * u)
     }
 
     /**
@@ -1598,13 +1585,13 @@ class LyricsRenderer(context: Context) : SurfaceCallback {
         val TEXT_SCALES = floatArrayOf(0.85f, 1f, 1.2f)
         const val KEY_TEXT_SCALE = "text_scale"
         const val MUSIC_NOTE = "♪"
+        /** "Watch video" next to the song: hidden; the player is kept to what YouTube Music's shows. */
+        const val SHOW_VIDEO_BUTTON = false
         const val KEY_MOVING_BACKGROUND = "moving_background"
 
         const val LINE_DP = 34f
         /** Share of a wide screen given to the now-playing column (lyrics get the rest). */
         const val PANEL_FRACTION = 0.30f
-        /** Elapsed/total time labels; 14dp keeps them readable at arm's length. */
-        const val TIME_DP = 14f
         const val THUMB_PX = 192
         const val BACKDROP_PX = 160
         const val BLUR_RADIUS = 10
@@ -1631,7 +1618,20 @@ class LyricsRenderer(context: Context) : SurfaceCallback {
         /** Brightness of the not-yet-sung part of the current line, relative to the sung part. */
         const val SWEEP_DIM = 0.45f
         /** Play/pause pill width relative to its height. */
-        const val PILL_ASPECT = 1.8f
+        const val PILL_ASPECT = 1.97f
+        // The rest of the player row, as fractions of the pill's height (measured from Android Auto's player).
+        /** Space between the row and the edges of its area. */
+        val EXTRA_PRIORITY = listOf(Control.LIKE, Control.SHUFFLE, Control.REPEAT, Control.DISLIKE)
+        const val ROW_PAD = 0.5f
+        /** Space between buttons; each icon button is a square slot as tall as the pill. */
+        const val ROW_GAP = 0.27f
+        const val ICON_FRACTION = 0.68f
+        const val EXTRA_ICON_FRACTION = 0.58f
+        /** Height of the progress bar above the top of the pill. */
+        const val BAR_RISE = 0.61f
+        const val TIME_FRACTION = 0.36f
+        const val WAVE_AMPLITUDE = 0.06f
+        const val WAVE_LENGTH = 0.7f
         const val MAX_LOCK_FAILURES = 4
         /** Sync controls close themselves after this long without a tap. */
         const val SYNC_IDLE_MS = 12_000L
@@ -1639,12 +1639,8 @@ class LyricsRenderer(context: Context) : SurfaceCallback {
         const val DRIFT_FULL_FRAME_MS = 125L
         /** The progress wave needs a steadier rate than the background drift to look smooth. */
         const val WAVE_FRAME_MS = 33L
-        /** Width one shuffle/repeat or dislike/like pair adds to each side of the row (slot + gap). */
-        const val EXTRA_PAIR_DP = 54f
         const val LOADING_FRAME_MS = 33L
         const val LOADING_STATIC_FRAME_MS = 1_000L
-        const val WAVE_AMPLITUDE_DP = 4f
-        const val WAVE_LENGTH_DP = 40f
         /** Wave crests travel at this many wavelengths per second while playing. */
         const val WAVE_SPEED = 0.32f
         const val DRIFT_DOWNSCALE = 4

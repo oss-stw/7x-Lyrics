@@ -39,10 +39,11 @@ cover, and the whole thing scrolls in time with the song. Touch a line to jump t
   fade, and lines ease into place instead of jumping.
 - **Colours from every cover.** The play button, progress wave and lyric tint pick up the album's
   main colour, behind a soft blurred (optionally slowly drifting) copy of the cover.
-- **YouTube Music-style controls.** Dislike, shuffle, previous, play/pause, next, repeat
-  (off / all / one) and like. They press YouTube Music's own buttons, so likes and modes are
+- **The same player as YouTube Music in Android Auto.** Play/pause pill at the left with previous
+  and next beside it; like, shuffle, repeat (off / all / one) and dislike at the right, in the
+  order YouTube Music lists them. They press YouTube Music's own buttons, so likes and modes are
   saved there.
-- **Wavy progress bar** like YouTube Music's; tap anywhere on it to seek.
+- **Wavy progress bar** with the elapsed and total time at its end; tap anywhere on it to seek.
 
 ### Touch the lyrics
 - **Drag** to read ahead or back (flick to glide); the view returns to the sung line after a few seconds.
@@ -73,11 +74,9 @@ The next 5 songs in your queue are fetched ahead, so lyrics keep working in tunn
 
 ![Timing warning](docs/screenshots/timing-adjust.png)
 
-### Watch the video (experimental)
-A **Watch video** button next to the song opens a YouTube search for it on the car screen.
-It tries an ad-free [Invidious](https://invidious.io) server first and falls back to YouTube, where
-ads are muted and skipped automatically. The music pauses while you watch and resumes when you tap
-**Back to lyrics**.
+### Watch the video (hidden)
+The **Watch video** button is hidden in this fork, so the player matches YouTube Music's. The
+code is still there: set `SHOW_VIDEO_BUTTON` in `LyricsRenderer.kt` to bring it back.
 
 ### 7x Browser (experimental)
 The same install adds a second app to your Android Auto screen: **7x Browser**, a full web browser
@@ -167,8 +166,8 @@ receives the main panel's size and lays itself out to fit:
 
 - a panel clearly wider than tall gets **lyrics on the left, cover and song details on the right**;
 - a panel close to square gets the **stacked layout**: song details on top, lyrics in the middle,
-  controls underneath. The controls shrink a little rather than drop buttons, so like, dislike,
-  shuffle and repeat stay available.
+  controls underneath. The controls shrink a little before any button is dropped; when one has
+  to go, dislike goes first and like last.
 
 Measured with Google's Desktop Head Unit:
 
