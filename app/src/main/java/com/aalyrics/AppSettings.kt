@@ -11,8 +11,8 @@ object AppSettings {
     private const val PREFS = "app_settings"
     private const val KEY_KARAOKE = "karaoke_highlight"
 
-    private val _karaoke = MutableStateFlow(false)
-    /** Estimated word-by-word sweep on the current line. Off by default. */
+    private val _karaoke = MutableStateFlow(true)
+    /** Estimated word-by-word sweep on the current line. On by default. */
     val karaoke: StateFlow<Boolean> = _karaoke.asStateFlow()
 
     private var loaded = false
@@ -20,7 +20,7 @@ object AppSettings {
     fun load(context: Context) {
         if (loaded) return
         loaded = true
-        _karaoke.value = prefs(context).getBoolean(KEY_KARAOKE, false)
+        _karaoke.value = prefs(context).getBoolean(KEY_KARAOKE, true)
     }
 
     fun setKaraoke(context: Context, enabled: Boolean) {

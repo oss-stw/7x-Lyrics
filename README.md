@@ -95,7 +95,7 @@ for the car.
 - **Updates inside the app.** A daily check for new releases, a phone notification, and one-tap
   update (see [Install](#install)).
 - ♪ during intros and instrumental breaks, detected automatically when the lyrics don't mark them.
-- Optional **karaoke highlight** that sweeps across the current line.
+- **Karaoke highlight** that sweeps across the current line (on by default; switch it off in the phone app).
 - Lyrics size and moving/still background, set from the phone app.
 - Keeps working with the phone locked; respects Android's "Remove animations".
 
