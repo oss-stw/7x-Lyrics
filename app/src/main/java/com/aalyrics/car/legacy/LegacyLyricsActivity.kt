@@ -30,6 +30,7 @@ import com.aalyrics.LyricsEngine
 import com.aalyrics.car.CarKeepAliveService
 import com.aalyrics.car.DemoMode
 import com.aalyrics.car.LyricsRenderer
+import com.aalyrics.car.LyricsView
 import com.aalyrics.source.NowPlayingTracker
 import com.aalyrics.source.wantsToPlay
 import com.google.android.apps.auto.sdk.CarActivity
@@ -178,6 +179,7 @@ class LegacyLyricsActivity : CarActivity() {
 
     override fun onStart() {
         super.onStart()
+        LyricsView.setOpen(true) // the media card goes back to song and artist while this is up
         hideCarChrome()
     }
 
@@ -323,6 +325,11 @@ class LegacyLyricsActivity : CarActivity() {
     private fun hideFullscreen() {
         fullscreenView?.let { videoContent.removeView(it) }
         fullscreenView = null
+    }
+
+    override fun onStop() {
+        LyricsView.setOpen(false)
+        super.onStop()
     }
 
     override fun onDestroy() {

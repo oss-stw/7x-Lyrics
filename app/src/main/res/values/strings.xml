@@ -3,6 +3,7 @@
     <string name="app_name">7x Lyrics</string>
     <string name="lyrics_view_name">7x Lyrics</string>
     <string name="browser_name">7x Browser</string>
+    <string name="card_name">7x Lyrics Card</string>
     <string name="now_playing">Now playing</string>
     <string name="need_access_short">Open 7x Lyrics on your phone</string>
     <string name="need_access_long">Grant notification access in 7x Lyrics on your phone</string>
@@ -17,7 +18,7 @@
     <string name="source_format">Following %s</string>
     <string name="access_explainer">7x Lyrics needs notification access to see what YouTube Music is playing. It doesn\'t read your notifications.</string>
     <string name="grant_access">Grant notification access</string>
-    <string name="aa_hint">In Android Auto, open 7x Lyrics from the app launcher. Its controls are forwarded to YouTube Music.</string>
+    <string name="aa_hint">In Android Auto, open 7x Lyrics from the app launcher for the full lyrics screen, or 7x Lyrics Card to keep your map and see the lyrics in the media card beside it. Controls are forwarded to YouTube Music.</string>
     <string name="view_loading">Looking for lyrics…</string>
     <string name="watch_video">Watch video</string>
     <string name="updates_title">Updates</string>

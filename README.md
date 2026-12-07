@@ -183,12 +183,27 @@ Measured with Google's Desktop Head Unit:
 Portrait screens and 2560×1080 couldn't be tested: the Desktop Head Unit either doesn't offer
 them or doesn't accept touches in portrait.
 
+### Lyrics in the small panel: 7x Lyrics Card
+
+To keep the map in the big panel and have the lyrics in the small one, open **7x Lyrics Card**
+from the car's app list instead of 7x Lyrics. Android Auto only lets a media app fill that side
+panel, and it draws the card itself, so 7x Lyrics Card is a media app that mirrors YouTube Music:
+
+- the cover becomes a small lyrics picture (previous, current and next line over the blurred cover);
+- the title is the line being sung, with song and artist under it;
+- play, pause, skip and seek are passed on to YouTube Music.
+
+Android Auto shows the card for whichever media app you opened last, so open 7x Lyrics Card once
+after the music starts. While the full 7x Lyrics screen is open the card shows the plain cover,
+song and artist. The card has no like, shuffle or repeat buttons.
+
 ### Why Waze can be full screen and 7x Lyrics can't
 
 Android Auto treats **navigation apps** specially. A navigation app such as Waze or Google Maps
 owns the map: Android Auto can show it full screen, or shrink it into the side card while you use
 another app. Every other kind of app (music, messaging, and 7x Lyrics) gets the main panel, with
-the navigation card beside it on wide screens. Android Auto decides this from the app's category,
+the navigation card beside it on wide screens. The small panel only ever holds Android Auto's own
+navigation or media card, which is why the lyrics get there through 7x Lyrics Card (above). Android Auto decides this from the app's category,
 and apps can't ask for more space.
 
 7x Lyrics could only get the navigation treatment by declaring itself a navigation app, which it

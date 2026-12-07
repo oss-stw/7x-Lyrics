@@ -136,11 +136,13 @@
             </intent-filter>
         </activity>
 
-        <!-- AA Lyrics media player: works in real cars with Android Auto's "Unknown sources". -->
+        <!-- 7x Lyrics Card: a media app, so Android Auto can show the lyrics in the small media
+             card beside the map (the split screen's side panel), which only media apps may fill. -->
         <service
             android:name=".mirror.LyricsMirrorService"
-            android:enabled="false"
-            android:exported="true">
+            android:exported="true"
+            android:icon="@drawable/ic_lyrics_view"
+            android:label="@string/card_name">
             <intent-filter>
                 <action android:name="android.media.browse.MediaBrowserService" />
             </intent-filter>
