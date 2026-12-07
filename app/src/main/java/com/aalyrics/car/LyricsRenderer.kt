@@ -1388,7 +1388,7 @@ class LyricsRenderer(context: Context) : SurfaceCallback {
         canvas.translate(area.exactCenterX() - width / 2f, textTop)
         layout.draw(canvas)
         canvas.restore()
-        // Brand mark under the message: "7x Lyrics" in the 7X amber.
+        // The app's name under the message, in the icon's amber.
         linePaint.textSize = 15 * u
         linePaint.color = BRAND_AMBER
         linePaint.alpha = 220
@@ -1580,8 +1580,8 @@ class LyricsRenderer(context: Context) : SurfaceCallback {
 
     private companion object {
         val DEFAULT_ACCENT = Color.rgb(0x3A, 0x2F, 0x5C)
-        /** 7X brand amber (7xdevs.com). */
-        val BRAND_AMBER = Color.rgb(0xF5, 0xA5, 0x24)
+        /** The amber of the icon's playhead. */
+        val BRAND_AMBER = Color.rgb(0xFF, 0xC1, 0x4D)
         val TEXT_SCALES = floatArrayOf(0.85f, 1f, 1.2f)
         const val KEY_TEXT_SCALE = "text_scale"
         const val MUSIC_NOTE = "♪"

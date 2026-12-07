@@ -20,6 +20,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.aalyrics.lyrics.Lyrics
 import com.aalyrics.source.NowPlayingTracker
+import com.aalyrics.ui.AppDialog
 import com.aalyrics.ui.ButtonStyle
 import com.aalyrics.ui.Glyph
 import com.aalyrics.ui.Ui
@@ -102,12 +103,12 @@ class MainActivity : ComponentActivity() {
 
     private fun header() = ui.row().apply {
         setPadding(ui.dp(4), ui.dp(8), ui.dp(4), ui.dp(8))
-        addView(ImageView(context).apply { setImageResource(R.drawable.ic_launcher) }, LinearLayout.LayoutParams(ui.dp(44), ui.dp(44)))
+        addView(ImageView(context).apply { setImageResource(R.drawable.ic_lyrics_view) }, LinearLayout.LayoutParams(ui.dp(44), ui.dp(44)))
         addView(ui.column().apply {
             addView(ui.label(getString(R.string.app_name), 24))
-            addView(ui.label(getString(R.string.by_7x), 13, ui.colors.primary).apply {
+            addView(ui.label(getString(R.string.about_link), 13, ui.colors.primary).apply {
                 setPadding(0, ui.dp(2), ui.dp(12), ui.dp(2))
-                setOnClickListener { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://7xdevs.com"))) }
+                setOnClickListener { showAbout() }
             }, LinearLayout.LayoutParams(-2, -2))
         }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(14) })
     }
@@ -238,6 +239,18 @@ class MainActivity : ComponentActivity() {
         }, top = 8, width = -2)
     }
 
+    /** Who made this, what it is based on, and the licence: the notices the GPL asks an app to show. */
+    private fun showAbout() {
+        fun open(url: String) = runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+        AppDialog(this)
+            .content(null, getString(R.string.about_title), getString(R.string.about_text, Updater.installedVersion(this)))
+            .action(getString(R.string.about_source), ButtonStyle.Tonal) { open("https://github.com/oss-stw/7x-Lyrics") }
+            .action(getString(R.string.about_licence)) { open("https://www.gnu.org/licenses/gpl-3.0.html") }
+            .action(getString(R.string.about_original)) { open("https://github.com/c9hama/7x-Lyrics") }
+            .action(getString(R.string.close))
+            .show()
+    }
+
     // ---- State ----
 
     private fun showLastError() {
@@ -330,7 +343,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** Opened from 7x Browser's "allow the microphone" notification. */
+    /** Opened from Dash Browser's "allow the microphone" notification. */
     private fun requestMicIfAsked(intent: Intent?) {
         if (intent?.getBooleanExtra(com.aalyrics.car.browser.BrowserInput.EXTRA_REQUEST_MIC, false) != true) return
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {

@@ -80,6 +80,6 @@ class LrcLibClient(private val baseUrl: String = "https://lrclib.net") {
     }
 
     private companion object {
-        const val USER_AGENT = "7xLyrics/0.0.5 (personal Android Auto lyrics app; 7xdevs.com)"
+        const val USER_AGENT = "DashLyrics (personal Android Auto lyrics app; github.com/oss-stw/7x-Lyrics)"
     }
 }

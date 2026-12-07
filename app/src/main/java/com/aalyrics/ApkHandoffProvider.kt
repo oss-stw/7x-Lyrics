@@ -41,7 +41,7 @@ class ApkHandoffProvider : ContentProvider() {
         return MatrixCursor(columns).apply {
             addRow(columns.map {
                 when (it) {
-                    OpenableColumns.DISPLAY_NAME -> "7x-Lyrics.apk"
+                    OpenableColumns.DISPLAY_NAME -> "Dash-Lyrics.apk"
                     OpenableColumns.SIZE -> apk.length()
                     else -> null
                 }

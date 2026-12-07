@@ -11,4 +11,4 @@ body:
     attributes: { label: Steps to reproduce }
   - type: input
     id: versions
-    attributes: { label: Phone, Android version, 7x Lyrics version }
+    attributes: { label: Phone, Android version, Dash Lyrics version }

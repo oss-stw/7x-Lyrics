@@ -1,5 +1,5 @@
 name: App doesn't show in my car
-description: 7x Lyrics is missing from the Android Auto app grid, or closes in the car
+description: Dash Lyrics is missing from the Android Auto app grid, or closes in the car
 labels: [android-auto]
 body:
   - type: checkboxes
@@ -16,7 +16,7 @@ body:
     attributes: { label: Car or head unit, placeholder: "Toyota Corolla 2025, 1920x720" }
   - type: input
     id: versions
-    attributes: { label: Phone, Android version, Android Auto version, 7x Lyrics version }
+    attributes: { label: Phone, Android version, Android Auto version, Dash Lyrics version }
   - type: textarea
     id: what
     attributes: { label: What happens? }

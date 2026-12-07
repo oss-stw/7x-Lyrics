@@ -95,7 +95,7 @@ object NowPlayingTracker {
     private const val LOADING_TIMEOUT_MS = 30_000L
     private const val USER_ACTION_WINDOW_MS = 3_000L
 
-    /** The user pressed pause in 7x Lyrics: a pause, not loading. */
+    /** The user pressed pause in Dash Lyrics: a pause, not loading. */
     @MainThread
     fun notePauseRequested() {
         pauseRequestedAt = SystemClock.elapsedRealtime()
@@ -104,7 +104,7 @@ object NowPlayingTracker {
         reselect()
     }
 
-    /** The user pressed next/previous in 7x Lyrics: the next song is expected to load and play. */
+    /** The user pressed next/previous in Dash Lyrics: the next song is expected to load and play. */
     @MainThread
     fun noteSkipRequested() {
         skipRequestedAt = SystemClock.elapsedRealtime()

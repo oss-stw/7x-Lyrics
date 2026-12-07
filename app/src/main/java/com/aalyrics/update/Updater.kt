@@ -28,14 +28,14 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /**
- * Checks GitHub Releases for a newer 7x Lyrics, tells the user on the phone, and downloads the
+ * Checks GitHub Releases for a newer Dash Lyrics, tells the user on the phone, and downloads the
  * APK for a one-tap update (installed through [com.aalyrics.AutoInstaller], so the car keeps
  * showing the app). No account or tracking: one public request, at most once a day.
  */
 object Updater {
     private const val TAG = "Updater"
     private const val LATEST_URL = "https://api.github.com/repos/oss-stw/7x-Lyrics/releases/latest"
-    private const val USER_AGENT = "7xLyrics-updater (7xdevs.com)"
+    private const val USER_AGENT = "DashLyrics (personal Android Auto lyrics app; github.com/oss-stw/7x-Lyrics)"
     private const val PREFS = "updates"
     private const val CHANNEL = "updates"
     private const val NOTIFY_ID = 7201
@@ -107,11 +107,11 @@ object Updater {
     }
 
     /**
-     * Downloads the release APK into the app's cache and checks it really is a newer 7x Lyrics.
+     * Downloads the release APK into the app's cache and checks it really is a newer Dash Lyrics.
      * [progress] gets 0..1. Throws on network errors or a wrong file.
      */
     suspend fun download(context: Context, release: Release, progress: (Float) -> Unit): File = withContext(Dispatchers.IO) {
-        val file = File(context.cacheDir, "updates/7x-Lyrics-${release.version}.apk").apply { parentFile?.mkdirs() }
+        val file = File(context.cacheDir, "updates/Dash-Lyrics-${release.version}.apk").apply { parentFile?.mkdirs() }
         val conn = open(release.apkUrl)
         try {
             if (conn.responseCode != 200) throw IOException("Download failed (HTTP ${conn.responseCode})")
@@ -134,7 +134,7 @@ object Updater {
         }
         val info = context.packageManager.getPackageArchiveInfo(file.path, 0)
             ?: throw IOException("The downloaded file isn't an app")
-        if (info.packageName != context.packageName) throw IOException("The downloaded app isn't 7x Lyrics")
+        if (info.packageName != context.packageName) throw IOException("The downloaded app isn't Dash Lyrics")
         if (info.longVersionCode <= installedCode(context)) throw IOException("You already have this version")
         file
     }

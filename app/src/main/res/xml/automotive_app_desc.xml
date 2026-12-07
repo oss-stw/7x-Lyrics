@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <automotiveApp xmlns:tools="http://schemas.android.com/tools">
-    <!-- 7x Lyrics Card (LyricsMirrorService); the template entry is switched off in the manifest. -->
+    <!-- Dash Lyrics Card (LyricsMirrorService); the template entry is switched off in the manifest. -->
     <uses name="media" />
     <!-- Legacy Android Auto SDK app types (see LegacyCarService); unknown to lint. -->
     <uses

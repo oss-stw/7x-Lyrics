@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 
 /**
- * Typing for 7x Browser from the phone: a notification with a reply box; what the user sends
+ * Typing for Dash Browser from the phone: a notification with a reply box; what the user sends
  * arrives in [typed] and the car browser opens it. Also asks for the microphone on the phone,
  * since permission prompts can't appear on the car screen.
  */
@@ -49,7 +49,7 @@ object BrowserInput {
             .build()
         val n = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_lyrics)
-            .setContentTitle("7x Browser")
+            .setContentTitle("Dash Browser")
             .setContentText("Type a website or search; it opens on the car screen")
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .addAction(action)
@@ -68,7 +68,7 @@ object BrowserInput {
         )
         val n = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_lyrics)
-            .setContentTitle("7x Browser voice search")
+            .setContentTitle("Dash Browser voice search")
             .setContentText("Tap to allow the microphone")
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(open)

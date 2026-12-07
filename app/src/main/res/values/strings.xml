@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">7x Lyrics</string>
-    <string name="lyrics_view_name">7x Lyrics</string>
-    <string name="browser_name">7x Browser</string>
-    <string name="card_name">7x Lyrics Card</string>
+    <string name="app_name">Dash Lyrics</string>
+    <string name="lyrics_view_name">Dash Lyrics</string>
+    <string name="browser_name">Dash Browser</string>
+    <string name="card_name">Dash Lyrics Card</string>
     <string name="now_playing">Now playing</string>
-    <string name="need_access_short">Open 7x Lyrics on your phone</string>
-    <string name="need_access_long">Grant notification access in 7x Lyrics on your phone</string>
+    <string name="need_access_short">Open Dash Lyrics on your phone</string>
+    <string name="need_access_long">Grant notification access in Dash Lyrics on your phone</string>
     <string name="waiting_title">Waiting for music</string>
     <string name="waiting_subtitle">Start playing in YouTube Music</string>
     <string name="status_loading">looking for lyrics…</string>
@@ -16,13 +16,13 @@
     <string name="status_not_found">no lyrics found</string>
     <string name="status_synced">%d synced lines</string>
     <string name="source_format">Following %s</string>
-    <string name="access_explainer">Lets 7x Lyrics see what YouTube Music is playing. It doesn\'t read your notifications.</string>
+    <string name="access_explainer">Lets Dash Lyrics see what YouTube Music is playing. It doesn\'t read your notifications.</string>
     <string name="grant_access">Grant notification access</string>
     <string name="view_loading">Looking for lyrics…</string>
     <string name="watch_video">Watch video</string>
     <string name="updates_title">Updates</string>
     <string name="update_channel">App updates</string>
-    <string name="update_available">7x Lyrics %1$s is available</string>
+    <string name="update_available">Dash Lyrics %1$s is available</string>
     <string name="update_tap">Tap to see what\'s new and update</string>
     <string name="update_button">Update</string>
     <string name="update_auto">Check for updates automatically</string>
@@ -64,7 +64,7 @@
     <string name="last_error_title">Last error</string>
     <string name="clear_error">Clear</string>
     <string name="keepalive_channel">Android Auto</string>
-    <string name="keepalive_title">7x Lyrics is on the car screen</string>
+    <string name="keepalive_title">Dash Lyrics is on the car screen</string>
     <string name="keepalive_text">Keeps lyrics updating while your phone is locked</string>
     <string name="aa_install_button">Install for Android Auto</string>
     <string name="aa_options">Start Shizuku and tap Install again, or run the copied command from a computer.</string>
@@ -105,6 +105,10 @@
     <string name="sync_editor_link_hint">…or paste a lyricstranslate.com song link</string>
     <string name="sync_editor_link_load">Load</string>
     <string name="sync_editor_link_failed">Couldn\'t load lyrics from that link. Check it\'s a lyricstranslate.com song page.</string>
-    <string name="by_7x">by 7X Devs</string>
-    <string name="website_7x">7xdevs.com</string>
+    <string name="about_link">About and licence</string>
+    <string name="about_title">About Dash Lyrics</string>
+    <string name="about_text">Version %1$s\n\nDash Lyrics is a modified version of 7x Lyrics by 7X Devs, changed by oss-stw in December 2026. It is not affiliated with or supported by 7X Devs.\n\nCopyright © 2026 7X Devs. Changes copyright © 2026 oss-stw.\n\nThis is free software: you may share and change it under the GNU General Public License, version 3. It comes with no warranty.\n\nIt includes the Shizuku API, AndroidX and Kotlin libraries and Material Symbols icons (Apache License 2.0), and uses Google\'s Android Auto SDK under its own terms.</string>
+    <string name="about_source">Source code</string>
+    <string name="about_licence">Read the licence</string>
+    <string name="about_original">Original project</string>
 </resources>

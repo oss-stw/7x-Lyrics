@@ -38,7 +38,7 @@ import org.json.JSONObject
 import java.net.URLEncoder
 
 /**
- * 7x Browser on the car screen: a full-screen web browser with ad blocking, a home page of
+ * Dash Browser on the car screen: a full-screen web browser with ad blocking, a home page of
  * shortcuts and recent sites, and three ways to type: an on-screen keyboard, voice search
  * through the car's microphone, and a reply box on the phone.
  */
@@ -254,7 +254,7 @@ h2{font-size:15px;color:#9AA6BF;margin:20px 0 8px;font-weight:normal}
 .r{display:block;background:#152040;border-radius:12px;padding:10px 14px;margin-bottom:8px;color:#fff;text-decoration:none}
 .r b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.r span{color:#9AA6BF;font-size:12px}
 </style></head><body>
-<h1>7x Browser</h1>
+<h1>Dash Browser</h1>
 <div class='g'>
 <a class='t' href='x7://search'>⌨ Search<small>Car keyboard</small></a>
 <a class='t' href='x7://voice'>🎤 Voice<small>Say a website or search</small></a>
@@ -422,7 +422,7 @@ ${if (recents.isNotEmpty()) "<h2>Recent</h2>$recents" else ""}
         cornerRadius = radiusDp * density
     }
 
-    /** Full screen: hide the SDK's title bar and menu button, as 7x Lyrics does. */
+    /** Full screen: hide the SDK's title bar and menu button, as Dash Lyrics does. */
     private fun hideCarChrome() {
         setIgnoreConfigChanges(-1)
         runCatching {

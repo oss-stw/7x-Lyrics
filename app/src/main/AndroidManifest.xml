@@ -23,7 +23,7 @@
 
     <application
         android:allowBackup="false"
-        android:icon="@drawable/ic_launcher"
+        android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:theme="@style/Theme.SevenXLyrics">
 
@@ -65,7 +65,7 @@
             </intent-filter>
         </service>
 
-        <!-- 7x Browser: a second icon in the car's app grid from the same install. -->
+        <!-- Dash Browser: a second icon in the car's app grid from the same install. -->
         <service
             android:name=".car.browser.BrowserCarService"
             android:exported="true"
@@ -80,7 +80,7 @@
         <receiver
             android:name=".car.browser.BrowserInputReceiver"
             android:exported="false" />
-        <!-- Voice search in 7x Browser uses the system speech recognizer. -->
+        <!-- Voice search in Dash Browser uses the system speech recognizer. -->
         <!-- Daily check for a newer release on GitHub. -->
         <service
             android:name=".update.UpdateJobService"
@@ -136,7 +136,7 @@
             </intent-filter>
         </activity>
 
-        <!-- 7x Lyrics Card: a media app, so Android Auto can show the lyrics in the small media
+        <!-- Dash Lyrics Card: a media app, so Android Auto can show the lyrics in the small media
              card beside the map (the split screen's side panel), which only media apps may fill. -->
         <service
             android:name=".mirror.LyricsMirrorService"
