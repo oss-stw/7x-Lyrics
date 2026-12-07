@@ -107,7 +107,7 @@
     <string name="sync_editor_link_failed">Couldn\'t load lyrics from that link. Check it\'s a lyricstranslate.com song page.</string>
     <string name="about_link">About and licence</string>
     <string name="about_title">About Dash Lyrics</string>
-    <string name="about_text">Version %1$s\n\nDash Lyrics is a modified version of 7x Lyrics by 7X Devs, changed by oss-stw in December 2026. It is not affiliated with or supported by 7X Devs.\n\nCopyright © 2026 7X Devs. Changes copyright © 2026 oss-stw.\n\nThis is free software: you may share and change it under the GNU General Public License, version 3. It comes with no warranty.\n\nIt includes the Shizuku API, AndroidX and Kotlin libraries and Material Symbols icons (Apache License 2.0), and uses Google\'s Android Auto SDK under its own terms.</string>
+    <string name="about_text">Version %1$s\n\nDash Lyrics is a modified version of 7x Lyrics by 7X Devs, changed in December 2026. It is not affiliated with or supported by 7X Devs.\n\nCopyright © 2026 7X Devs. Changes copyright © 2026 the Dash Lyrics contributors.\n\nThis is free software: you may share and change it under the GNU General Public License, version 3. It comes with no warranty.\n\nIt includes the Shizuku API, AndroidX and Kotlin libraries and Material Symbols icons (Apache License 2.0), and uses Google\'s Android Auto SDK under its own terms.</string>
     <string name="about_source">Source code</string>
     <string name="about_licence">Read the licence</string>
     <string name="about_original">Original project</string>

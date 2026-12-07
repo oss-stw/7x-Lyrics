@@ -9,7 +9,7 @@ Dash Lyrics is not affiliated with, endorsed by or supported by 7X Devs.
 
 ## Changes from the original
 
-Made by oss-stw (changes copyright © 2026 oss-stw), starting from the original at commit
+Changes copyright © 2026 the Dash Lyrics contributors, starting from the original at commit
 `c044c37`. The full history is in this repository's commits.
 
 | Date | Change |

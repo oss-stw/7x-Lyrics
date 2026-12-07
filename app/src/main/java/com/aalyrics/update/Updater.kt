@@ -35,7 +35,7 @@ import java.net.URL
 object Updater {
     private const val TAG = "Updater"
     private const val LATEST_URL = "https://api.github.com/repos/oss-stw/7x-Lyrics/releases/latest"
-    private const val USER_AGENT = "DashLyrics (personal Android Auto lyrics app; github.com/oss-stw/7x-Lyrics)"
+    private const val USER_AGENT = "DashLyrics (personal Android Auto lyrics app)"
     private const val PREFS = "updates"
     private const val CHANNEL = "updates"
     private const val NOTIFY_ID = 7201

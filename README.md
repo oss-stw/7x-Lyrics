@@ -8,7 +8,7 @@
   <img src="https://img.shields.io/badge/Android%20Auto-ready-6A4DF5" alt="Android Auto">
 </p>
 
-> **This is a fork, not the original.** Dash Lyrics is 7x Lyrics with changes made by oss-stw in
+> **This is a fork, not the original.** Dash Lyrics is 7x Lyrics with changes made in
 > December 2026 (listed in [NOTICE.md](NOTICE.md)). It is not affiliated with or supported by
 > 7X Devs: please report problems with this version [here](../../issues), not to them. The
 > screenshots below are from the original and show its old name, icon and player layout.
@@ -264,7 +264,7 @@ licence of the original project. You may share and change it under that licence;
 no warranty.
 
 - Original work: 7x Lyrics, copyright © 2026 7X Devs, <https://github.com/c9hama/7x-Lyrics>.
-- Changes in this fork: copyright © 2026 oss-stw. What was changed, and when, is in
+- Changes in this fork: copyright © 2026 the Dash Lyrics contributors. What was changed, and when, is in
   [NOTICE.md](NOTICE.md), along with the third-party parts and their licences.
 - The source of every build is this repository. The Android Auto SDK (`aauto.aar`) is not part
   of it and keeps its own terms.

@@ -23,7 +23,7 @@ import java.net.URLEncoder
 object AdFreeVideo {
     private const val TAG = "AdFreeVideo"
     private const val INSTANCES_URL = "https://api.invidious.io/instances.json?sort_by=health"
-    private const val USER_AGENT = "DashLyrics (personal Android Auto lyrics app; github.com/oss-stw/7x-Lyrics)"
+    private const val USER_AGENT = "DashLyrics (personal Android Auto lyrics app)"
     private const val TIMEOUT_MS = 4_000
     private const val PICK_BUDGET_MS = 7_000L
     private const val CACHE_MS = 30 * 60 * 1000L
