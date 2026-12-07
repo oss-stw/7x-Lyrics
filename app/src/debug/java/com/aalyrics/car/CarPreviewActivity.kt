@@ -51,6 +51,8 @@ class CarPreviewActivity : Activity() {
             setBackgroundColor(Color.BLACK)
             addView(view, FrameLayout.LayoutParams(width, height, Gravity.TOP or Gravity.START))
         })
+        // Keep the phone's own bars off the picture, so a screenshot shows only the car screen.
+        if (android.os.Build.VERSION.SDK_INT >= 30) window.insetsController?.hide(android.view.WindowInsets.Type.systemBars())
         scope.launch {
             DemoMode.wrap(this@CarPreviewActivity, emptyFlow<Pair<NowPlayingTracker.Source, LyricsEngine.Display>>()).collect { (source, display) ->
                 renderer.update(source, display)
