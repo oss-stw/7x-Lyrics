@@ -8,7 +8,6 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
-import android.view.Gravity
 import android.view.View
 import android.widget.Button
 import android.widget.ImageView
@@ -46,7 +45,9 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var autoGlyph: Glyph
     private lateinit var autoState: TextView
-    private lateinit var autoDetail: TextView
+    private lateinit var autoCard: View
+    private lateinit var autoTitle: TextView
+    private lateinit var autoReinstall: Button
     private lateinit var autoInstall: Button
 
     private lateinit var updateCard: View
@@ -89,17 +90,14 @@ class MainActivity : ComponentActivity() {
     private fun build() {
         val body = ui.page(this)
         body.addView(header())
+        // First, because nothing shows in the car until it's done, and every update undoes it.
+        autoCard = androidAutoCard().also { body.add(it, top = 12) }
         accessCard = accessCard().also { body.add(it, top = 12) }
-        body.add(nowPlayingCard(), top = 12)
         updateCard = updateCard().also { body.add(it, top = 12) }
+        body.add(nowPlayingCard(), top = 12)
         body.add(carScreenCard(), top = 12)
-        body.add(androidAutoCard(), top = 12)
         body.add(updatesCard(), top = 12)
         errorCard = errorCard().also { body.add(it, top = 12) }
-        body.add(ui.label(getString(R.string.aa_hint), 13, ui.colors.muted).apply {
-            gravity = Gravity.CENTER
-            setPadding(ui.dp(16), 0, ui.dp(16), 0)
-        }, top = 24)
     }
 
     private fun header() = ui.row().apply {
@@ -157,13 +155,11 @@ class MainActivity : ComponentActivity() {
                 addView(later, LinearLayout.LayoutParams(0, ui.dp(48), 1f).apply { marginStart = ui.dp(8) })
                 addView(reset, LinearLayout.LayoutParams(-2, ui.dp(48)).apply { marginStart = ui.dp(4) })
             }, top = 10)
-            add(ui.label(getString(R.string.sync_hint), 13, ui.colors.muted), top = 8)
         }.also { add(it, top = 18) }
 
         add(ui.button(getString(R.string.sync_editor_open)) {
             startActivity(Intent(this@MainActivity, SyncEditorActivity::class.java))
         }, top = 18, width = -2)
-        add(ui.label(getString(R.string.sync_editor_open_hint), 13, ui.colors.muted), top = 8)
     }
 
     /** Shown only while a newer release is known. */
@@ -179,8 +175,8 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun carScreenCard() = ui.card().apply {
-        addView(ui.heading("tune", getString(R.string.car_screen_title), ui.label(getString(R.string.car_screen_summary), 14, ui.colors.muted)))
-        add(ui.switchRow(getString(R.string.karaoke_title), getString(R.string.karaoke_summary), AppSettings.karaoke.value) {
+        addView(ui.heading("tune", getString(R.string.car_screen_title)))
+        add(ui.switchRow(getString(R.string.karaoke_title), null, AppSettings.karaoke.value) {
             AppSettings.setKaraoke(this@MainActivity, it)
         }, top = 14)
 
@@ -198,13 +194,24 @@ class MainActivity : ComponentActivity() {
         }, top = 12)
     }
 
+    /** A red error while the car would hide the app; one quiet row once it's installed for Android Auto. */
     private fun androidAutoCard() = ui.card().apply {
         autoGlyph = Glyph(context)
         autoState = ui.label(sp = 14, color = ui.colors.muted)
-        addView(ui.heading("car", getString(R.string.aa_title), autoState, autoGlyph))
-        autoDetail = ui.label(sp = 14, color = ui.colors.muted).also { add(it, top = 16) }
-        autoInstall = ui.button(getString(R.string.aa_install_button)) { AutoInstaller.installForAndroidAuto(this@MainActivity) }
-            .also { add(it, top = 14, width = -2) }
+        autoTitle = ui.label(getString(R.string.aa_title), 18)
+        addView(ui.row().apply {
+            addView(autoGlyph, LinearLayout.LayoutParams(ui.dp(44), ui.dp(44)).apply { marginEnd = ui.dp(16) })
+            addView(ui.column().apply {
+                addView(autoTitle)
+                add(autoState, top = 2)
+            }, LinearLayout.LayoutParams(0, -2, 1f))
+            autoReinstall = ui.button(getString(R.string.aa_reinstall), ButtonStyle.Text) { AutoInstaller.installForAndroidAuto(this@MainActivity) }
+            addView(autoReinstall)
+        })
+        autoInstall = ui.button(getString(R.string.aa_install_button), ButtonStyle.Filled) { AutoInstaller.installForAndroidAuto(this@MainActivity) }.apply {
+            setTextColor(ui.colors.errorContainer)
+            background = ui.shape(ui.colors.onErrorContainer, 24)
+        }.also { add(it, top = 16, width = -2) }
     }
 
     private fun updatesCard() = ui.card().apply {
@@ -218,7 +225,7 @@ class MainActivity : ComponentActivity() {
 
     private fun errorCard() = ui.card().apply {
         visibility = View.GONE
-        addView(ui.heading("error", getString(R.string.last_error_title), ui.label(getString(R.string.last_error_hint), 14, ui.colors.muted)))
+        addView(ui.heading("error", getString(R.string.last_error_title)))
         errorText = ui.label(sp = 11).apply {
             typeface = Typeface.MONOSPACE
             setTextIsSelectable(true)
@@ -240,13 +247,15 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun showAndroidAuto() {
+        // Read from Android's install record each time, so an update that reset it shows up here.
         val shown = AutoInstaller.source(this).shownInCar
         autoGlyph.symbol = if (shown) "done" else "error"
         autoState.setText(if (shown) R.string.aa_shown else R.string.aa_hidden)
-        autoState.setTextColor(if (shown) ui.colors.muted else ui.colors.error)
-        autoDetail.text = AutoInstaller.statusText(this)
-        autoInstall.setText(if (shown) R.string.aa_reinstall else R.string.aa_install_button)
-        ui.style(autoInstall, if (shown) ButtonStyle.Tonal else ButtonStyle.Filled)
+        autoCard.background = ui.shape(if (shown) ui.colors.panel else ui.colors.errorContainer, 28)
+        autoTitle.setTextColor(if (shown) ui.colors.text else ui.colors.onErrorContainer)
+        autoState.setTextColor(if (shown) ui.colors.muted else ui.colors.onErrorContainer)
+        autoReinstall.visibility = if (shown) View.VISIBLE else View.GONE
+        autoInstall.visibility = if (shown) View.GONE else View.VISIBLE
     }
 
     override fun onNewIntent(intent: Intent) {

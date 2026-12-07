@@ -57,13 +57,6 @@ object AutoInstaller {
         }
     }
 
-    /** One line for the phone screen: is the car going to show the app, and why not. */
-    fun statusText(context: Context): String {
-        val s = source(context)
-        return if (s.shownInCar) context.getString(R.string.aa_status_ok)
-        else context.getString(R.string.aa_status_hidden, s.initiator ?: s.installer ?: context.getString(R.string.aa_status_unknown))
-    }
-
     /** The command ADB's shell has to run (after "adb shell") to start the handoff install. */
     fun shellCommand(context: Context): String {
         val pm = context.packageManager

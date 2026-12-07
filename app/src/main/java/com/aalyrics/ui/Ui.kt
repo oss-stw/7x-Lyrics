@@ -33,6 +33,8 @@ class Palette(context: Context) {
     val onPrimary = context.getColor(R.color.lx_on_primary)
     val outline = context.getColor(R.color.lx_outline)
     val error = context.getColor(R.color.lx_error)
+    val errorContainer = context.getColor(R.color.lx_error_container)
+    val onErrorContainer = context.getColor(R.color.lx_on_error_container)
     val iconContainer = context.getColor(R.color.lx_icon_container)
     val onIcon = context.getColor(R.color.lx_on_icon)
     val selection = context.getColor(R.color.lx_selection)

@@ -32,10 +32,10 @@ class Glyph(context: Context) : View(context) {
         canvas.scale(size / 48, size / 48)
         val bad = symbol == "error"
         paint.style = Paint.Style.FILL
-        paint.color = if (bad) context.getColor(R.color.lx_error) and 0xffffff or 0x26000000 else context.getColor(R.color.lx_icon_container)
+        paint.color = context.getColor(if (bad) R.color.lx_on_error_container else R.color.lx_icon_container)
         canvas.drawCircle(24f, 24f, 24f, paint)
         paint.style = Paint.Style.STROKE
-        paint.color = context.getColor(if (bad) R.color.lx_error else R.color.lx_on_icon)
+        paint.color = context.getColor(if (bad) R.color.lx_error_container else R.color.lx_on_icon)
         paint.strokeWidth = 2f
         paint.strokeCap = Paint.Cap.ROUND
         paint.strokeJoin = Paint.Join.ROUND

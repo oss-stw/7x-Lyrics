@@ -13,4 +13,6 @@
     <color name="lx_on_icon">#261900</color>
     <color name="lx_selection">#F1E1BB</color>
     <color name="lx_on_selection">#231B04</color>
+    <color name="lx_error_container">#FFDAD6</color>
+    <color name="lx_on_error_container">#410002</color>
 </resources>
